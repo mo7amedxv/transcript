@@ -105,8 +105,8 @@ if (location.hostname.endsWith('github.io')) {
       const from = single ? Number(form.get('start')) : 0;
       const to = single ? Math.min(audio.duration, Number(form.get('end'))) : audio.duration;
       const segments = [], texts = [];
-      for (let start = from; start < to; start += 600) {
-        const end = Math.min(to, start + 600);
+      for (let start = from; start < to; start += 120) {
+        const end = Math.min(to, start + 120);
         const body = new FormData();
         body.append('file', wav(mono.subarray(Math.floor(start * 16000), Math.floor(end * 16000))), 'chunk.wav');
         body.append('model', 'whisper-large-v3');
@@ -114,8 +114,16 @@ if (location.hostname.endsWith('github.io')) {
         body.append('temperature', '0');
         body.append('prompt', 'طيب يا جماعة، النهارده هنتكلم عن حاجة مهمة أوي. يعني إيه الكلام ده؟ بصوا بقى، إحنا مش عايزين نحفظ وخلاص، لأ، عايزين نفهم ده بيحصل إزاي وليه. آه، وده اللي اسمه الـ Dopamine. ' + (form.get('custom_terms') || ''));
         if (['ar', 'en'].includes(form.get('language'))) body.append('language', form.get('language'));
-        const res = await realFetch('https://api.groq.com/openai/v1/audio/transcriptions',
-          { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body });
+        const stage = document.getElementById('progress-stage');
+        if (stage && !single) stage.textContent = `جاري تفريغ الجزء ${Math.floor(start / 120) + 1} من ${Math.ceil(to / 120)}...`;
+        let res;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          res = await realFetch('https://api.groq.com/openai/v1/audio/transcriptions',
+            { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body });
+          if (res.status !== 429 || attempt === 3) break;
+          const wait = Math.min(Number(res.headers.get('retry-after')) || 20, 60);
+          await new Promise(done => setTimeout(done, wait * 1000));
+        }
         const data = await res.json();
         if (!res.ok) {
           if (res.status === 401) sessionStorage.removeItem('groqKey');
