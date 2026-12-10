@@ -1150,7 +1150,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('toast-container').setAttribute('aria-live', 'polite');
   $('progress-stage').setAttribute('role', 'status');
 
-  const watch = (el, run) => { new MutationObserver(run).observe(el, { attributes: true, childList: true }); run(); };
+  const watch = (el, run) => { new MutationObserver(run).observe(el, { attributeFilter: ['class'], childList: true }); run(); };
   const toggle = $('confidence-toggle-btn');
   watch(toggle, () => toggle.setAttribute('aria-pressed', toggle.classList.contains('border-gray-900')));
   const menu = $('download-dropdown'), opener = document.querySelector('[onclick="toggleDownloadDropdown()"]');
