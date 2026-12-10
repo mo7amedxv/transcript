@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُفرِّغ المحاضرات | Verbatim AI Transcription</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo, Plus Jakarta Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+            background-color: #FAFAFA;
+            color: #111827;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            overflow-x: hidden;
+        }
+        /* Crystal-clear bilingual transcript typography */
+        .transcript-paragraph {
+            font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.25rem; /* 20px for effortless long reading */
+            font-weight: 500;
+            line-height: 2.05;
+            color: #111827;
+            letter-spacing: 0;
+            unicode-bidi: plaintext;
+        }
+        .english-token {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.94em;
+            font-weight: 600;
+            color: #0F172A;
+            direction: ltr;
+            display: inline-block;
+            padding: 0 3px;
+        }
+        .mono-ltr {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+            direction: ltr;
+        }
+        .active-segment {
+            background-color: #F4F4F5;
+            border-color: #D4D4D8;
+        }
+        /* Clean PDF print output */
+        @media print {
+            body * { visibility: hidden; }
+            #printable-area, #printable-area * { visibility: visible; }
+            #printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #FFFFFF;
+                padding: 24px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen selection:bg-zinc-900 selection:text-white">
+
+    <!-- Minimal Toast Notification -->
+    <div id="toast-container" class="fixed bottom-6 left-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. ULTRA-MINIMAL TOP BAR -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 no-print">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="font-bold text-lg sm:text-xl text-gray-900 tracking-tight">مُفرِّغ المحاضرات</span>
+                <span class="hidden sm:inline-block text-sm text-gray-400">|</span>
+                <span class="hidden sm:inline-block text-sm text-gray-500 font-normal">تفريغ حرفي كامل</span>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-gray-500" title="ملفاتك خاصة ولا تُستخدم في تدريب النماذج">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-gray-600"></i>
+                    <span>خصوصية تامة • بدون تدريب</span>
+                </span>
+
+                <button onclick="openLibraryModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-sm font-medium transition cursor-pointer">
+                    <i data-lucide="folder" class="w-4 h-4 text-gray-600"></i>
+                    <span>المحاضرات المحفوظة</span>
+                    <span id="saved-count" class="text-xs text-gray-500 mono-ltr">(1)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-8">
+
+        <!-- 2. CLEAN UPLOAD & COMPACT SETTINGS BAR -->
+        <section class="bg-white border border-gray-200 rounded-xl p-6 sm:p-7 no-print">
+            <!-- Minimal Dropzone -->
+            <div id="drop-zone" class="border border-dashed border-gray-300 hover:border-gray-900 rounded-lg p-6 text-center transition-colors bg-[#FAFAFA]">
+                <input type="file" id="video-input" accept="video/*" class="hidden" onchange="handleFileSelect(event)">
+                <input type="file" id="audio-input" accept="audio/*" class="hidden" onchange="handleFileSelect(event)">
+
+                <p id="selected-file-name" class="text-base font-semibold text-gray-900">اسحب ملف الفيديو أو التسجيل الصوتي هنا</p>
+                <p id="selected-file-meta" class="text-sm text-gray-500 mt-1">يدعم المحاضرات الطويلة (30 دقيقة – ساعتان+) باللهجة المصرية والإنجليزية المختلطة</p>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+                    <button type="button" onclick="document.getElementById('video-input').click()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-medium transition cursor-pointer">
+                        <i data-lucide="video" class="w-4 h-4 text-gray-600"></i>
+                        <span>رفع فيديو</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('audio-input').click()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-medium transition cursor-pointer">
+                        <i data-lucide="headphones" class="w-4 h-4 text-gray-600"></i>
+                        <span>رفع ملف صوتي</span>
+                    </button>
+                    <button type="button" onclick="loadSampleLecture()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 text-sm font-medium transition cursor-pointer">
+                        <span>تحميل محاضرة عينة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Compact 1-Row Settings -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 mt-5 items-end">
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">لغة التفريغ</label>
+                    <select id="lang-select" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900">
+                        <option value="ar-en" selected>Arabic + English</option>
+                        <option value="ar">Arabic</option>
+                        <option value="en">English</option>
+                        <option value="auto">Auto Detect</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">مستوى التفريغ</label>
+                    <select id="mode-select" onchange="changeMode(this.value)" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900">
+                        <option value="verbatim" selected>Verbatim (حرفي كامل)</option>
+                        <option value="clean">Clean Verbatim</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">مصطلحات مخصصة</label>
+                    <input type="text" id="custom-terms-input" dir="ltr" value="Dopamine, Reward System" placeholder="Dopamine, Brain..." class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900">
+                </div>
+
+                <div class="sm:col-span-3">
+                    <button onclick="startTranscription()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition cursor-pointer">
+                        <span class="mono-ltr">Start Transcription</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Minimal Progress Bar -->
+            <div id="progress-box" class="hidden mt-5 pt-4 border-t border-gray-100 space-y-2">
+                <div class="flex items-center justify-between text-xs text-gray-600">
+                    <span id="progress-stage">جاري استخراج الصوت وتقسيم المحاضرة...</span>
+                    <div class="flex items-center gap-3">
+                        <span class="text-gray-500">حفظ تلقائي نشط</span>
+                        <span id="progress-pct" class="mono-ltr font-semibold text-gray-900">0%</span>
+                    </div>
+                </div>
+                <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div id="progress-fill" class="h-full bg-gray-900 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. FOCUSED WORKSPACE -->
+        <section id="workspace-section" class="space-y-4">
+
+            <!-- Compact Docked Media Player -->
+            <div class="sticky top-16 z-20 bg-white border border-gray-200 rounded-xl p-4 no-print">
+                <div id="real-player-wrap" class="hidden mb-3 rounded-lg overflow-hidden bg-black">
+                    <video id="html5-media" controls class="w-full max-h-52"></video>
+                </div>
+
+                <div class="flex items-center gap-3.5">
+                    <button id="play-toggle-btn" onclick="togglePlay()" class="w-10 h-10 rounded-lg bg-gray-900 hover:bg-gray-800 text-white flex items-center justify-center shrink-0 transition cursor-pointer" title="تشغيل / إيقاف">
+                        <i id="play-toggle-icon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    </button>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between text-sm mb-1.5">
+                            <span id="player-track-title" class="font-medium text-gray-900 truncate">عينة محاضرة: Dopamine & Reward System</span>
+                            <span id="player-timecode" class="mono-ltr text-xs text-gray-500 shrink-0 mr-3">00:00:00 / 00:04:15</span>
+                        </div>
+                        <input type="range" id="media-scrubber" min="0" max="255" value="0" oninput="onScrub(this.value)" class="w-full h-1.5 bg-gray-200 rounded-lg accent-gray-900 cursor-pointer">
+                    </div>
+
+                    <select id="speed-select" onchange="setSpeed(this.value)" class="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 mono-ltr focus:outline-none">
+                        <option value="1" selected>1.0x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2.0x</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Verbatim Transcript Container -->
+            <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                <!-- Clean Action Bar -->
+                <div class="px-6 py-3.5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 no-print bg-[#FAFAFA]">
+                    <div class="flex items-center gap-3">
+                        <button id="confidence-toggle-btn" onclick="toggleLowConfidence()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition cursor-pointer">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span>تمييز الكلمات منخفضة الثقة</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <!-- Copy Full Transcript -->
+                        <button onclick="copyTranscript()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium transition cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-gray-500"></i>
+                            <span class="mono-ltr">Copy Full Transcript</span>
+                        </button>
+
+                        <!-- Download Dropdown -->
+                        <div class="relative" id="download-wrap">
+                            <button onclick="toggleDownloadDropdown()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium transition cursor-pointer">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span class="mono-ltr">Download</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+
+                            <div id="download-dropdown" class="hidden absolute left-0 mt-1.5 w-44 rounded-lg bg-white border border-gray-200 py-1 z-30 text-sm">
+                                <button onclick="downloadAs('txt')" class="w-full text-right px-4 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-800">
+                                    <span>نص عادي</span>
+                                    <span class="mono-ltr text-xs text-gray-400">.TXT</span>
+                                </button>
+                                <button onclick="downloadAs('docx')" class="w-full text-right px-4 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-800">
+                                    <span>مستند Word</span>
+                                    <span class="mono-ltr text-xs text-gray-600 font-medium">.DOCX</span>
+                                </button>
+                                <button onclick="downloadAs('srt')" class="w-full text-right px-4 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-800">
+                                    <span>ملف ترجمة</span>
+                                    <span class="mono-ltr text-xs text-gray-400">.SRT</span>
+                                </button>
+                                <button onclick="downloadAs('pdf')" class="w-full text-right px-4 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-800 border-t border-gray-100">
+                                    <span>مستند PDF</span>
+                                    <span class="mono-ltr text-xs text-gray-400">.PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Delete Permanently -->
+                        <button onclick="requestPermanentDelete()" title="حذف نهائي" class="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-500 hover:text-rose-600 transition cursor-pointer">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inline Delete Confirmation Bar -->
+                <div id="delete-confirm-bar" class="hidden px-6 py-3 bg-rose-50 border-b border-rose-200 flex items-center justify-between text-sm no-print">
+                    <span class="text-rose-900 font-medium">حذف هذا التسجيل والتفريغ نهائيًا؟</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="cancelPermanentDelete()" class="px-3 py-1 rounded-md bg-white border border-gray-200 text-gray-700 text-xs hover:bg-gray-50">إلغاء</button>
+                        <button onclick="confirmPermanentDelete()" class="px-3 py-1 rounded-md bg-rose-600 text-white text-xs font-medium hover:bg-rose-700">حذف نهائي</button>
+                    </div>
+                </div>
+
+                <!-- Transcript Paragraphs -->
+                <div id="printable-area" class="p-6 sm:p-10 space-y-8">
+                    <!-- Rendered via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SAVED LECTURES MODAL -->
+    <div id="library-modal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
+        <div class="bg-white border border-gray-200 rounded-xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h3 class="font-bold text-base text-gray-900">المحاضرات المحفوظة</h3>
+                <button onclick="closeLibraryModal()" class="text-gray-400 hover:text-gray-700 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="saved-lectures-list" class="space-y-2.5 max-h-80 overflow-y-auto">
+                <!-- Populated via JS -->
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                <span>محفوظة محليًا بخصوصية تامة</span>
+                <button onclick="saveCurrentLecture()" class="text-gray-900 hover:underline font-semibold cursor-pointer">+ حفظ المحاضرة الحالية</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INLINE WORD EDIT MODAL -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
+        <div class="bg-white border border-gray-200 rounded-xl max-w-sm w-full p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-gray-900">تعديل الكلمة</span>
+                <span id="edit-time-badge" class="mono-ltr text-xs text-gray-500">00:00:00</span>
+            </div>
+            <input type="text" id="edit-input" dir="auto" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-base text-gray-900 focus:outline-none focus:border-gray-900" onkeydown="if(event.key==='Enter') saveWordEdit()">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeEditModal()" class="px-3.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-700 hover:bg-gray-50">إلغاء</button>
+                <button onclick="saveWordEdit()" class="px-4 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // STATE & SAMPLE BILINGUAL VERBATIM DATA
+        // =====================================================================
+        const STORAGE_KEY = 'minimal_verbatim_lectures_v2';
+        let transcriptMode = 'verbatim';
+        let showLowConfidence = true;
+        let isPlaying = false;
+        let currentTime = 0;
+        let duration = 255;
+        let playbackSpeed = 1.0;
+        let simTimer = null;
+        let isRealMedia = false;
+        let editCoords = null;
+        let currentLectureId = 'sample-1';
+        let currentTitle = 'عينة محاضرة: Dopamine & Reward System';
+        let uploadedFile = null;
+
+        const sampleSegments = [
+            {
+                start: 15,
+                end: 50,
+                words: [
+                    { text: 'طيب', start: 15.0, conf: 0.98, filler: true },
+                    { text: 'يا', start: 15.6, conf: 0.99, filler: true },
+                    { text: 'شباب،', start: 15.9, conf: 0.99, filler: true },
+                    { text: 'النهارده', start: 17.0, conf: 0.98 },
+                    { text: 'هنتكلم', start: 17.8, conf: 0.98 },
+                    { text: 'عن', start: 18.6, conf: 0.99 },
+                    { text: 'الـ', start: 21.4, conf: 0.95 },
+                    { text: 'Dopamine', start: 21.6, conf: 0.99, isEn: true },
+                    { text: 'وتأثيره', start: 22.6, conf: 0.97 },
+                    { text: 'على', start: 24.2, conf: 0.99 },
+                    { text: 'الـ', start: 24.6, conf: 0.94 },
+                    { text: 'Brain', start: 24.8, conf: 0.99, isEn: true },
+                    { text: 'والـ', start: 25.5, conf: 0.95 },
+                    { text: 'Reward System.', start: 25.8, conf: 0.98, isEn: true },
+                    { text: 'يعني', start: 28.0, conf: 0.96, filler: true },
+                    { text: 'يعني', start: 28.6, conf: 0.95, filler: true },
+                    { text: 'إزاي', start: 29.2, conf: 0.97 },
+                    { text: 'المخ', start: 29.8, conf: 0.98 },
+                    { text: 'بيفرز', start: 30.4, conf: 0.95 },
+                    { text: 'الناقل', start: 31.1, conf: 0.97 },
+                    { text: 'العصبي', start: 31.8, conf: 0.97 },
+                    { text: 'ده', start: 32.5, conf: 0.98 },
+                    { text: 'لما', start: 33.0, conf: 0.99 },
+                    { text: 'بنعمل', start: 33.4, conf: 0.97 },
+                    { text: 'أي', start: 34.0, conf: 0.99 },
+                    { text: 'Activity', start: 34.3, conf: 0.98, isEn: true },
+                    { text: 'محتاج', start: 36.3, conf: 0.97 },
+                    { text: 'Motivation.', start: 37.0, conf: 0.99, isEn: true }
+                ]
+            },
+            {
+                start: 52,
+                end: 94,
+                words: [
+                    { text: 'الناس', start: 52.0, conf: 0.98 },
+                    { text: 'فاهمة', start: 52.6, conf: 0.96 },
+                    { text: 'غلط', start: 53.3, conf: 0.97 },
+                    { text: 'إن', start: 53.9, conf: 0.99 },
+                    { text: 'الـ', start: 54.2, conf: 0.94 },
+                    { text: 'Dopamine', start: 54.4, conf: 0.99, isEn: true },
+                    { text: 'هو', start: 55.3, conf: 0.98 },
+                    { text: 'هرمون', start: 55.6, conf: 0.97 },
+                    { text: 'السعادة', start: 56.3, conf: 0.98 },
+                    { text: 'بس،', start: 57.1, conf: 0.95 },
+                    { text: 'لا،', start: 58.0, conf: 0.99 },
+                    { text: 'هو', start: 58.5, conf: 0.98 },
+                    { text: 'مسؤول', start: 59.9, conf: 0.98 },
+                    { text: 'عن', start: 60.7, conf: 0.99 },
+                    { text: 'الـ', start: 61.0, conf: 0.93 },
+                    { text: 'Craving', start: 61.2, conf: 0.96, isEn: true },
+                    { text: 'والـ', start: 62.1, conf: 0.94 },
+                    { text: 'Anticipation', start: 62.4, conf: 0.95, isEn: true },
+                    { text: 'أكتر', start: 63.7, conf: 0.97 },
+                    { text: 'من', start: 64.3, conf: 0.99 },
+                    { text: 'الـ', start: 64.6, conf: 0.95 },
+                    { text: 'Pleasure', start: 64.8, conf: 0.97, isEn: true },
+                    { text: 'نفسه.', start: 65.7, conf: 0.98 },
+                    { text: 'آه،', start: 68.1, conf: 0.91, filler: true },
+                    { text: 'ولو', start: 68.7, conf: 0.98 },
+                    { text: 'حصل', start: 69.0, conf: 0.97 },
+                    { text: 'Spike', start: 69.6, conf: 0.96, isEn: true },
+                    { text: 'عالي', start: 70.4, conf: 0.95 },
+                    { text: 'فجأة،', start: 71.0, conf: 0.94 },
+                    { text: 'بيحصل', start: 72.0, conf: 0.96 },
+                    { text: 'بعده', start: 72.7, conf: 0.95 },
+                    { text: 'Drop', start: 73.3, conf: 0.97, isEn: true },
+                    { text: 'تحت', start: 74.0, conf: 0.98 },
+                    { text: 'الـ', start: 74.5, conf: 0.93 },
+                    { text: 'Baseline.', start: 74.7, conf: 0.98, isEn: true }
+                ]
+            },
+            {
+                start: 98,
+                end: 145,
+                words: [
+                    { text: 'خلينا', start: 98.0, conf: 0.97 },
+                    { text: 'ناخد', start: 98.7, conf: 0.96 },
+                    { text: 'مثال', start: 99.3, conf: 0.98 },
+                    { text: 'عملي', start: 100.0, conf: 0.97 },
+                    { text: 'على', start: 100.7, conf: 0.99 },
+                    { text: 'الـ', start: 101.1, conf: 0.92 },
+                    { text: 'Prefrontal Cortex', start: 101.3, conf: 0.95, isEn: true },
+                    { text: 'في', start: 103.0, conf: 0.98 },
+                    { text: 'حالة', start: 103.3, conf: 0.97 },
+                    { text: 'الـ', start: 103.9, conf: 0.91 },
+                    { text: 'Mesolimbic', start: 104.1, conf: 0.54, isEn: true },
+                    { text: 'Pathway.', start: 105.2, conf: 0.89, isEn: true },
+                    { text: 'لما', start: 107.0, conf: 0.97 },
+                    { text: 'الطالب', start: 107.5, conf: 0.98 },
+                    { text: 'بيمسك', start: 108.3, conf: 0.95 },
+                    { text: 'الموبايل', start: 109.0, conf: 0.96 },
+                    { text: 'كل', start: 109.9, conf: 0.99 },
+                    { text: 'دقيقتين', start: 110.3, conf: 0.94 },
+                    { text: 'عشان', start: 111.2, conf: 0.97 },
+                    { text: 'يشوف', start: 111.8, conf: 0.96 },
+                    { text: 'الـ', start: 112.4, conf: 0.92 },
+                    { text: 'Notifications،', start: 112.6, conf: 0.97, isEn: true },
+                    { text: 'بيحصل', start: 114.2, conf: 0.95 },
+                    { text: '[غير واضح]', start: 115.0, conf: 0.30, unclear: true },
+                    { text: 'في', start: 116.2, conf: 0.98 },
+                    { text: 'مستقبلات', start: 116.5, conf: 0.94 },
+                    { text: 'الـ', start: 117.5, conf: 0.91 },
+                    { text: 'D2 Receptors', start: 117.7, conf: 0.92, isEn: true },
+                    { text: 'وبالتالي', start: 119.3, conf: 0.96 },
+                    { text: 'التركيز', start: 120.2, conf: 0.97 },
+                    { text: 'بيقل.', start: 121.1, conf: 0.98 }
+                ]
+            }
+        ];
+
+        let segments = JSON.parse(JSON.stringify(sampleSegments));
+
+        // =====================================================================
+        // INITIALIZATION
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initStorage();
+            renderTranscript();
+            setupDropZone();
+
+            document.addEventListener('click', (e) => {
+                const wrap = document.getElementById('download-wrap');
+                if (wrap && !wrap.contains(e.target)) {
+                    document.getElementById('download-dropdown').classList.add('hidden');
+                }
+            });
+        });
+
+        function toast(msg) {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-zinc-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-md transition-opacity duration-300';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        // =====================================================================
+        // UPLOAD & TRANSCRIPTION SIMULATION
+        // =====================================================================
+        function setupDropZone() {
+            const dz = document.getElementById('drop-zone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                dz.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dz.classList.add('border-indigo-500', 'bg-indigo-50/40');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dz.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dz.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+                });
+            });
+            dz.addEventListener('drop', e => {
+                const file = e.dataTransfer.files[0];
+                if (file) loadUploadedFile(file);
+            });
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) loadUploadedFile(file);
+        }
+
+        function loadUploadedFile(file) {
+            uploadedFile = file;
+            const mb = (file.size / (1024 * 1024)).toFixed(1);
+            currentTitle = file.name;
+            currentLectureId = 'lec-' + Date.now();
+            document.getElementById('selected-file-name').textContent = file.name;
+            document.getElementById('selected-file-meta').textContent = `الحجم: ${mb} MB • جاهز للتفريغ الحرفي`;
+            document.getElementById('player-track-title').textContent = file.name;
+
+            const mediaEl = document.getElementById('html5-media');
+            mediaEl.src = URL.createObjectURL(file);
+            isRealMedia = true;
+            document.getElementById('real-player-wrap').classList.remove('hidden');
+
+            mediaEl.onloadedmetadata = () => {
+                duration = Math.floor(mediaEl.duration) || 120;
+                document.getElementById('media-scrubber').max = duration;
+                updatePlayerClock();
+            };
+            mediaEl.ontimeupdate = () => {
+                currentTime = mediaEl.currentTime;
+                document.getElementById('media-scrubber').value = Math.floor(currentTime);
+                updatePlayerClock();
+                syncHighlight();
+            };
+
+            toast('تم تحميل الملف. اضغط Start Transcription للبدء.');
+        }
+
+        function loadSampleLecture() {
+            uploadedFile = null;
+            isRealMedia = false;
+            document.getElementById('real-player-wrap').classList.add('hidden');
+            currentTitle = 'عينة محاضرة: Dopamine & Reward System';
+            currentLectureId = 'sample-1';
+            document.getElementById('selected-file-name').textContent = 'Lecture_04_Neurobiology.mp4 (عينة جاهزة)';
+            document.getElementById('selected-file-meta').textContent = 'اللهجة المصرية + الإنجليزية المختلطة • 04:15';
+            document.getElementById('player-track-title').textContent = currentTitle;
+            segments = JSON.parse(JSON.stringify(sampleSegments));
+            duration = 255;
+            currentTime = 0;
+            updatePlayerClock();
+            renderTranscript();
+            toast('تم تحميل محاضرة العينة');
+        }
+
+        function startTranscription() {
+            const box = document.getElementById('progress-box');
+            const fill = document.getElementById('progress-fill');
+            const pct = document.getElementById('progress-pct');
+            const stage = document.getElementById('progress-stage');
+
+            if (!uploadedFile) {
+                toast('اختر ملف فيديو أو صوتي أولًا');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            fill.style.width = '15%';
+            pct.textContent = '15%';
+            stage.textContent = 'جاري رفع الملف واستخراج الصوت...';
+
+            const form = new FormData();
+            form.append('file', uploadedFile);
+            form.append('language', document.getElementById('lang-select').value);
+            form.append('level', document.getElementById('mode-select').value);
+            form.append('custom_terms', document.getElementById('custom-terms-input').value);
+
+            fetch('/api/transcribe', { method: 'POST', body: form })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'فشل التفريغ');
+                    return data;
+                })
+                .then(data => {
+                    duration = Math.max(1, Math.floor(data.duration || duration));
+                    document.getElementById('media-scrubber').max = duration;
+                    segments = convertApiSegments(data.segments || []);
+                    fill.style.width = '100%';
+                    pct.textContent = '100%';
+                    stage.textContent = 'اكتمل التفريغ الحرفي وحُفظت المحاضرة بأمان ✓';
+                    renderTranscript();
+                    saveCurrentLecture(true);
+                    toast('اكتمل التفريغ الحرفي بنجاح');
+                    setTimeout(() => box.classList.add('hidden'), 1800);
+                })
+                .catch(error => {
+                    box.classList.add('hidden');
+                    toast(error.message);
+                });
+        }
+
+        function changeMode(mode) {
+            transcriptMode = mode;
+            renderTranscript();
+        }
+
+        function toggleLowConfidence() {
+            showLowConfidence = !showLowConfidence;
+            const btn = document.getElementById('confidence-toggle-btn');
+            if (showLowConfidence) {
+                btn.classList.add('border-gray-900', 'text-gray-900');
+                btn.classList.remove('border-gray-200', 'text-gray-500');
+            } else {
+                btn.classList.remove('border-gray-900', 'text-gray-900');
+                btn.classList.add('border-gray-200', 'text-gray-500');
+            }
+            renderTranscript();
+        }
+
+        // =====================================================================
+        // MEDIA PLAYER CONTROLS & SYNC
+        // =====================================================================
+        function formatTime(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function formatSrtTime(sec) {
+            const msTotal = Math.max(0, Math.floor(sec * 1000));
+            const h = Math.floor(msTotal / 3600000);
+            const m = Math.floor((msTotal % 3600000) / 60000);
+            const s = Math.floor((msTotal % 60000) / 1000);
+            const ms = msTotal % 1000;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+        }
+
+        function updatePlayerClock() {
+            document.getElementById('player-timecode').textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
+        }
+
+        function togglePlay() {
+            if (isRealMedia) {
+                const media = document.getElementById('html5-media');
+                if (media.paused) { media.play(); isPlaying = true; }
+                else { media.pause(); isPlaying = false; }
+                updatePlayIcon();
+                return;
+            }
+
+            isPlaying = !isPlaying;
+            updatePlayIcon();
+            if (isPlaying) {
+                simTimer = setInterval(() => {
+                    currentTime += 0.25 * playbackSpeed;
+                    if (currentTime >= duration) {
+                        currentTime = 0;
+                        isPlaying = false;
+                        clearInterval(simTimer);
+                        updatePlayIcon();
+                    }
+                    document.getElementById('media-scrubber').value = Math.floor(currentTime);
+                    updatePlayerClock();
+                    syncHighlight();
+                }, 250);
+            } else {
+                clearInterval(simTimer);
+            }
+        }
+
+        function updatePlayIcon() {
+            const icon = document.getElementById('play-toggle-icon');
+            icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+            lucide.createIcons();
+        }
+
+        function seekTo(sec) {
+            currentTime = sec;
+            if (isRealMedia) {
+                const media = document.getElementById('html5-media');
+                media.currentTime = sec;
+                media.play();
+                isPlaying = true;
+                updatePlayIcon();
+            } else {
+                document.getElementById('media-scrubber').value = Math.floor(sec);
+                updatePlayerClock();
+                syncHighlight();
+                if (!isPlaying) togglePlay();
+            }
+        }
+
+        function onScrub(val) {
+            currentTime = Number(val);
+            if (isRealMedia) document.getElementById('html5-media').currentTime = currentTime;
+            updatePlayerClock();
+            syncHighlight();
+        }
+
+        function setSpeed(rate) {
+            playbackSpeed = parseFloat(rate);
+            if (isRealMedia) document.getElementById('html5-media').playbackRate = playbackSpeed;
+        }
+
+        function syncHighlight() {
+            segments.forEach((seg, idx) => {
+                const card = document.getElementById(`seg-${idx}`);
+                if (!card) return;
+                if (currentTime >= seg.start && currentTime <= seg.end) {
+                    card.classList.add('active-segment');
+                } else {
+                    card.classList.remove('active-segment');
+                }
+            });
+        }
+
+        // =====================================================================
+        // TRANSCRIPT RENDERING, EDITING & RE-TRANSCRIBE SEGMENT
+        // =====================================================================
+        function renderTranscript() {
+            const container = document.getElementById('printable-area');
+
+            if (!segments || segments.length === 0) {
+                container.innerHTML = `<p class="text-center text-base text-gray-400 py-12">لا يوجد نص مفرغ حاليًا. ارفع ملفًا أو اختر محاضرة عينة.</p>`;
+                return;
+            }
+
+            container.innerHTML = segments.map((seg, sIdx) => {
+                const visibleWords = seg.words.filter(w => !(transcriptMode === 'clean' && w.filler));
+
+                const wordsHtml = visibleWords.map(w => {
+                    const wIdx = seg.words.indexOf(w);
+                    let cls = 'hover:bg-gray-100 rounded px-0.5 cursor-pointer transition-colors';
+                    if (w.unclear) {
+                        cls = 'bg-amber-50 text-amber-900 border border-amber-300 rounded px-1.5 py-0.5 text-base font-medium cursor-pointer';
+                    } else if (showLowConfidence && w.conf < 0.75) {
+                        cls = 'underline decoration-amber-500 decoration-wavy underline-offset-4 cursor-pointer';
+                    }
+                    if (w.isEn) cls += ' english-token';
+
+                    return `<span onclick="openEdit(${sIdx}, ${wIdx})" title="توقيت ${formatTime(w.start)} • انقر للتعديل" class="${cls}">${escapeHtml(w.text)}</span>`;
+                }).join(' ');
+
+                return `
+                    <div id="seg-${sIdx}" class="group rounded-lg border border-transparent hover:border-gray-200 p-4 -mx-4 transition-colors">
+                        <div class="flex items-center justify-between mb-2">
+                            <button onclick="seekTo(${seg.start})" class="mono-ltr text-xs font-medium text-gray-500 hover:text-gray-900 transition cursor-pointer">
+                                [${formatTime(seg.start)}]
+                            </button>
+
+                            <button onclick="retranscribeSegment(${sIdx})" class="no-print opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-900 transition cursor-pointer">
+                                <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                                <span>إعادة تفريغ الجزء</span>
+                            </button>
+                        </div>
+
+                        <p dir="auto" class="transcript-paragraph">
+                            ${wordsHtml}
+                        </p>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function textToWords(text, start, end) {
+            const words = String(text).trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return [];
+            const span = Math.max(0.01, end - start);
+            return words.map((word, index) => {
+                const fillers = ['آه', 'أمم', 'يعني', 'إيه', 'طيب'];
+                const normalized = word.replace(/[،.؟!]+$/, '');
+                return {
+                    text: word,
+                    start: Number((start + (span * index / words.length)).toFixed(2)),
+                    conf: 0.95,
+                    filler: fillers.includes(normalized),
+                    isEn: /^[A-Za-z0-9][A-Za-z0-9\-.,!?]*$/.test(normalized)
+                };
+            });
+        }
+
+        function convertApiSegments(apiSegments) {
+            return apiSegments.map((seg, index) => ({
+                id: seg.id || `seg-${index + 1}`,
+                start: Number(seg.start || 0),
+                end: Number(seg.end || seg.start || 0),
+                words: textToWords(seg.text || '', Number(seg.start || 0), Number(seg.end || seg.start || 0)).map(word => ({
+                    ...word,
+                    conf: seg.lowConfidence ? 0.55 : word.conf
+                }))
+            }));
+        }
+
+        function retranscribeSegment(sIdx) {
+            if (!uploadedFile) {
+                toast('إعادة التفريغ متاحة للملفات المرفوعة فقط');
+                return;
+            }
+
+            const segment = segments[sIdx];
+            toast(`جاري إعادة تفريغ الجزء [${formatTime(segment.start)}]...`);
+            const form = new FormData();
+            form.append('file', uploadedFile);
+            form.append('start', String(segment.start));
+            form.append('end', String(segment.end));
+            form.append('language', document.getElementById('lang-select').value);
+            form.append('custom_terms', document.getElementById('custom-terms-input').value);
+
+            fetch('/api/transcribe-segment', { method: 'POST', body: form })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'فشل إعادة التفريغ');
+                    return data;
+                })
+                .then(data => {
+                    segment.words = textToWords(data.text || '', segment.start, segment.end);
+                    renderTranscript();
+                    toast('تم تحديث الجزء وتحسين الدقة ✓');
+                })
+                .catch(error => toast(error.message));
+        }
+
+        function openEdit(sIdx, wIdx) {
+            editCoords = { sIdx, wIdx };
+            const w = segments[sIdx].words[wIdx];
+            document.getElementById('edit-input').value = w.text;
+            document.getElementById('edit-time-badge').textContent = formatTime(w.start);
+            document.getElementById('edit-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('edit-input').focus(), 40);
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            editCoords = null;
+        }
+
+        function saveWordEdit() {
+            if (!editCoords) return;
+            const val = document.getElementById('edit-input').value.trim();
+            if (val) {
+                const { sIdx, wIdx } = editCoords;
+                segments[sIdx].words[wIdx] = {
+                    ...segments[sIdx].words[wIdx],
+                    text: val,
+                    conf: 1.0,
+                    unclear: false,
+                    isEn: /^[A-Za-z0-9\-\.\,\?\!]+$/.test(val)
+                };
+                renderTranscript();
+                toast('تم حفظ التعديل');
+            }
+            closeEditModal();
+        }
+
+        // =====================================================================
+        // COPY, DOWNLOAD (.TXT, .DOCX, .SRT, .PDF) & PERMANENT DELETE
+        // =====================================================================
+        function getPlainText() {
+            return segments.map(seg => {
+                const line = seg.words
+                    .filter(w => !(transcriptMode === 'clean' && w.filler))
+                    .map(w => w.text)
+                    .join(' ');
+                return `[${formatTime(seg.start)}]\n${line}`;
+            }).join('\n\n');
+        }
+
+        function copyTranscript() {
+            const ta = document.createElement('textarea');
+            ta.value = getPlainText();
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast('تم نسخ التفريغ الكامل');
+        }
+
+        function toggleDownloadDropdown() {
+            document.getElementById('download-dropdown').classList.toggle('hidden');
+        }
+
+        function downloadAs(ext) {
+            document.getElementById('download-dropdown').classList.add('hidden');
+            if (ext === 'pdf') {
+                window.print();
+                return;
+            }
+            if (ext === 'txt') {
+                triggerFileDownload(getPlainText(), 'Transcript.txt', 'text/plain;charset=utf-8');
+            } else if (ext === 'srt') {
+                const srt = segments.map((seg, i) => {
+                    const line = seg.words.filter(w => !(transcriptMode === 'clean' && w.filler)).map(w => w.text).join(' ');
+                    return `${i + 1}\n${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n${line}`;
+                }).join('\n\n');
+                triggerFileDownload(srt, 'Transcript.srt', 'text/plain;charset=utf-8');
+            } else if (ext === 'docx') {
+                const body = segments.map(seg => {
+                    const line = seg.words.filter(w => !(transcriptMode === 'clean' && w.filler)).map(w => w.text).join(' ');
+                    return `<p dir="rtl"><strong>[${formatTime(seg.start)}]</strong><br/>${escapeHtml(line)}</p>`;
+                }).join('');
+                const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'></head><body dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8;">${body}</body></html>`;
+                triggerFileDownload(html, 'Transcript.doc', 'application/msword;charset=utf-8');
+            }
+            toast(`تم تنزيل الملف بصيغة .${ext.toUpperCase()}`);
+        }
+
+        function triggerFileDownload(content, filename, mime) {
+            const blob = new Blob(['\ufeff', content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function requestPermanentDelete() {
+            document.getElementById('delete-confirm-bar').classList.remove('hidden');
+        }
+
+        function cancelPermanentDelete() {
+            document.getElementById('delete-confirm-bar').classList.add('hidden');
+        }
+
+        function confirmPermanentDelete() {
+            document.getElementById('delete-confirm-bar').classList.add('hidden');
+            const list = getSavedList().filter(item => item.id !== currentLectureId);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateSavedCount();
+            segments = [];
+            renderTranscript();
+            toast('تم حذف التسجيل والتفريغ نهائيًا');
+        }
+
+        // =====================================================================
+        // SAVED LECTURES MODAL
+        // =====================================================================
+        function initStorage() {
+            if (getSavedList().length === 0) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([{
+                    id: 'sample-1',
+                    title: 'عينة محاضرة: Dopamine & Reward System',
+                    date: 'عينة جاهزة',
+                    segments: sampleSegments
+                }]));
+            }
+            updateSavedCount();
+        }
+
+        function getSavedList() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+            catch { return []; }
+        }
+
+        function updateSavedCount() {
+            document.getElementById('saved-count').textContent = `(${getSavedList().length})`;
+        }
+
+        function saveCurrentLecture(silent = false) {
+            if (!segments.length) return;
+            const list = getSavedList().filter(x => x.id !== currentLectureId);
+            list.unshift({
+                id: currentLectureId,
+                title: currentTitle,
+                date: new Date().toLocaleDateString('ar-EG'),
+                segments
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateSavedCount();
+            renderSavedModalList();
+            if (!silent) toast('تم حفظ المحاضرة في قائمتك الخاصة');
+        }
+
+        function openLibraryModal() {
+            renderSavedModalList();
+            document.getElementById('library-modal').classList.remove('hidden');
+        }
+
+        function closeLibraryModal() {
+            document.getElementById('library-modal').classList.add('hidden');
+        }
+
+        function renderSavedModalList() {
+            const list = getSavedList();
+            const container = document.getElementById('saved-lectures-list');
+            if (!list.length) {
+                container.innerHTML = `<p class="text-center text-sm text-gray-400 py-6">لا توجد محاضرات محفوظة.</p>`;
+                return;
+            }
+            container.innerHTML = list.map(item => `
+                <div class="p-3.5 rounded-lg border border-gray-200 hover:border-gray-400 flex items-center justify-between gap-3 transition">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(item.title)}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">${escapeHtml(item.date)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="loadSavedItem('${item.id}')" class="px-3 py-1.5 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium cursor-pointer">فتح</button>
+                        <button onclick="deleteSavedItem('${item.id}')" class="p-1.5 rounded-md text-gray-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="حذف نهائي">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function loadSavedItem(id) {
+            const item = getSavedList().find(x => x.id === id);
+            if (!item) return;
+            currentLectureId = item.id;
+            currentTitle = item.title;
+            segments = JSON.parse(JSON.stringify(item.segments));
+            document.getElementById('player-track-title').textContent = item.title;
+            renderTranscript();
+            closeLibraryModal();
+            toast('تم فتح المحاضرة');
+        }
+
+        function deleteSavedItem(id) {
+            const list = getSavedList().filter(x => x.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateSavedCount();
+            renderSavedModalList();
+            toast('تم الحذف نهائيًا');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

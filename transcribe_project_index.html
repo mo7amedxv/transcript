@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُفرِّغ المحاضرات — Verbatim AI Transcriber</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      line-height: 1.7;
+    }
+
+    .en-term {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      unicode-bidi: isolate;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #f3f4f6;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .media-box {
+      margin-bottom: 22px;
+    }
+
+    video, audio {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    .segment {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: var(--bg);
+    }
+
+    .segment.low-conf {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .seg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .ts-btn {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .seg-text {
+      font-size: 20px;
+      line-height: 2.05;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .status-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>مُفرِّغ المحاضرات الحرفي (Verbatim AI Transcriber)</h1>
+      <div>
+        <input type="file" id="mediaInput" accept="audio/*,video/*" hidden />
+        <button class="btn" id="uploadBtn">رفع فيديو أو صوت</button>
+        <button class="btn btn-primary" id="startBtn">Start Transcription</button>
+      </div>
+    </header>
+
+    <div class="controls-panel">
+      <div>
+        <label for="langSelect">لغة التفريغ</label>
+        <select id="langSelect">
+          <option value="ar-en" selected>Arabic + English (Mixed)</option>
+          <option value="ar">Arabic</option>
+          <option value="en">English</option>
+          <option value="auto">Auto Detect</option>
+        </select>
+      </div>
+      <div>
+        <label for="levelSelect">مستوى التفريغ</label>
+        <select id="levelSelect">
+          <option value="verbatim" selected>Verbatim (حرفي كامل)</option>
+          <option value="clean">Clean Verbatim</option>
+        </select>
+      </div>
+      <div>
+        <label for="termsInput">مصطلحات مخصصة (مفصولة بفاصلة)</label>
+        <input type="text" id="termsInput" placeholder="Dopamine, Reward System, Brain" />
+      </div>
+    </div>
+
+    <div class="status-note" id="statusNote">اختر ملف صوتي أو مرئي ثم اضغط Start Transcription.</div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="media-box" id="mediaBox" hidden>
+      <video id="videoPlayer" controls hidden></video>
+      <audio id="audioPlayer" controls hidden></audio>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn" id="copyBtn">Copy Full Transcript</button>
+      <button class="btn" id="downloadTxtBtn">Download TXT</button>
+      <button class="btn" id="downloadSrtBtn">Download SRT</button>
+    </div>
+
+    <div id="transcriptList"></div>
+  </div>
+
+  <script>
+    const mediaInput = document.getElementById("mediaInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const startBtn = document.getElementById("startBtn");
+    const langSelect = document.getElementById("langSelect");
+    const levelSelect = document.getElementById("levelSelect");
+    const termsInput = document.getElementById("termsInput");
+    const statusNote = document.getElementById("statusNote");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressBar = document.getElementById("progressBar");
+    const mediaBox = document.getElementById("mediaBox");
+    const videoPlayer = document.getElementById("videoPlayer");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const transcriptList = document.getElementById("transcriptList");
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadTxtBtn = document.getElementById("downloadTxtBtn");
+    const downloadSrtBtn = document.getElementById("downloadSrtBtn");
+
+    let selectedFile = null;
+    let segments = [
+      {
+        id: "seg-1",
+        start: 75,
+        end: 92,
+        text: "النهارده هنتكلم عن Dopamine وتأثيره على الـBrain والـReward System.",
+        lowConfidence: false
+      }
+    ];
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${r}`;
+    }
+
+    function formatSrtTime(sec) {
+      const totalMs = Math.max(0, Math.floor((sec || 0) * 1000));
+      const h = String(Math.floor(totalMs / 3600000)).padStart(2, "0");
+      const m = String(Math.floor((totalMs % 3600000) / 60000)).padStart(2, "0");
+      const s = String(Math.floor((totalMs % 60000) / 1000)).padStart(2, "0");
+      const ms = String(totalMs % 1000).padStart(3, "0");
+      return `${h}:${m}:${s},${ms}`;
+    }
+
+    function formatMixedHtml(text) {
+      const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/([A-Za-z][A-Za-z0-9_\-.'’]*)/g, '<span class="en-term">$1</span>');
+    }
+
+    function seekTo(seconds) {
+      const activePlayer = !videoPlayer.hidden ? videoPlayer : (!audioPlayer.hidden ? audioPlayer : null);
+      if (activePlayer) {
+        activePlayer.currentTime = seconds;
+        activePlayer.play().catch(() => {});
+      }
+    }
+
+    function renderSegments() {
+      transcriptList.innerHTML = "";
+      segments.forEach((seg, idx) => {
+        const card = document.createElement("div");
+        card.className = "segment" + (seg.lowConfidence ? " low-conf" : "");
+
+        const header = document.createElement("div");
+        header.className = "seg-header";
+
+        const tsBtn = document.createElement("button");
+        tsBtn.className = "ts-btn mono";
+        tsBtn.textContent = `[${formatTime(seg.start)}]`;
+        tsBtn.addEventListener("click", () => seekTo(seg.start));
+
+        const reBtn = document.createElement("button");
+        reBtn.className = "ts-btn";
+        reBtn.textContent = "إعادة تفريغ الجزء";
+        reBtn.addEventListener("click", () => retranscribeSegment(idx));
+
+        header.appendChild(tsBtn);
+        header.appendChild(reBtn);
+
+        const body = document.createElement("div");
+        body.className = "seg-text";
+        body.contentEditable = "true";
+        body.dir = "auto";
+        body.innerHTML = formatMixedHtml(seg.text);
+        body.addEventListener("blur", () => {
+          segments[idx].text = body.innerText.trim();
+        });
+
+        card.appendChild(header);
+        card.appendChild(body);
+        transcriptList.appendChild(card);
+      });
+    }
+
+    async function retranscribeSegment(index) {
+      if (!selectedFile) {
+        statusNote.textContent = "ارفع الملف الأصلي أولًا لإعادة تفريغ جزء محدد.";
+        return;
+      }
+      const seg = segments[index];
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      formData.append("start", String(seg.start));
+      formData.append("end", String(seg.end || seg.start + 30));
+      formData.append("language", langSelect.value);
+      formData.append("custom_terms", termsInput.value);
+
+      statusNote.textContent = `جاري إعادة تفريغ المقطع [${formatTime(seg.start)}]...`;
+      try {
+        const res = await fetch("/api/transcribe-segment", { method: "POST", body: formData });
+        const data = await res.json();
+        if (res.ok && data.text) {
+          segments[index].text = data.text;
+          segments[index].lowConfidence = false;
+          renderSegments();
+          statusNote.textContent = "تم تحديث المقطع بنجاح.";
+        } else {
+          statusNote.textContent = data.error || "تعذر إعادة تفريغ المقطع.";
+        }
+      } catch (err) {
+        statusNote.textContent = "تعذر الاتصال بالخادم.";
+      }
+    }
+
+    uploadBtn.addEventListener("click", () => mediaInput.click());
+
+    mediaInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const url = URL.createObjectURL(file);
+      mediaBox.hidden = false;
+      if (file.type.startsWith("video/")) {
+        videoPlayer.src = url;
+        videoPlayer.hidden = false;
+        audioPlayer.hidden = true;
+      } else {
+        audioPlayer.src = url;
+        audioPlayer.hidden = false;
+        videoPlayer.hidden = true;
+      }
+      statusNote.textContent = `تم اختيار الملف: ${file.name}`;
+    });
+
+    startBtn.addEventListener("click", async () => {
+      if (!selectedFile) {
+        statusNote.textContent = "من فضلك اختر ملف صوتي أو مرئي أولًا.";
+        return;
+      }
+      progressWrap.style.display = "block";
+      progressBar.style.width = "35%";
+      statusNote.textContent = "جاري استخراج الصوت وتفريغ المحاضرة حرفيًا...";
+
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      formData.append("language", langSelect.value);
+      formData.append("level", levelSelect.value);
+      formData.append("custom_terms", termsInput.value);
+
+      try {
+        const res = await fetch("/api/transcribe", { method: "POST", body: formData });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.segments)) {
+          segments = data.segments;
+          progressBar.style.width = "100%";
+          statusNote.textContent = `اكتمل التفريغ (${segments.length} مقطع).`;
+          renderSegments();
+        } else {
+          progressBar.style.width = "0%";
+          statusNote.textContent = data.error || "حدث خطأ أثناء التفريغ.";
+        }
+      } catch (err) {
+        progressBar.style.width = "0%";
+        statusNote.textContent = "تعذر الاتصال بالخادم المحلي.";
+      }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      const fullText = segments.map((s) => `[${formatTime(s.start)}]
+${s.text}`).join("
+
+");
+      navigator.clipboard.writeText(fullText);
+      statusNote.textContent = "تم نسخ التفريغ الكامل.";
+    });
+
+    function triggerDownload(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    downloadTxtBtn.addEventListener("click", () => {
+      const content = segments.map((s) => `[${formatTime(s.start)}]
+${s.text}`).join("
+
+");
+      triggerDownload("transcript.txt", content);
+    });
+
+    downloadSrtBtn.addEventListener("click", () => {
+      const srt = segments
+        .map((s, i) => `${i + 1}
+${formatSrtTime(s.start)} --> ${formatSrtTime(s.end || s.start + 4)}
+${s.text}
+`)
+        .join("
+");
+      triggerDownload("transcript.srt", srt);
+    });
+
+    renderSegments();
+  </script>
+</body>
+</html>
