@@ -65,6 +65,76 @@
             .no-print { display: none !important; }
         }
     </style>
+<script>
+// GitHub Pages has no Python server: handle the two API calls in the browser.
+if (location.hostname.endsWith('github.io')) {
+  const realFetch = window.fetch.bind(window);
+  const reply = (data, status = 200) => new Response(JSON.stringify(data), { status });
+
+  const wav = samples => {
+    const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const text = (o, s) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); text(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true); view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    text(36, 'data'); view.setUint32(40, samples.length * 2, true);
+    samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
+    return new Blob([view], { type: 'audio/wav' });
+  };
+
+  window.fetch = async (url, options) => {
+    if (!String(url).startsWith('/api/transcribe')) return realFetch(url, options);
+    const form = options.body;
+    const key = sessionStorage.getItem('groqKey') ||
+      (prompt('الصق مفتاح Groq الخاص بك (console.groq.com/keys):') || '').trim();
+    if (!key) return reply({ error: 'محتاج مفتاح Groq عشان التفريغ' }, 400);
+    try {
+      let audio;
+      try {
+        const context = new OfflineAudioContext(1, 1, 16000);
+        audio = await context.decodeAudioData(await form.get('file').arrayBuffer());
+      } catch {
+        return reply({ error: 'المتصفح مش قادر يقرأ الملف ده. جرّب MP3 أو MP4 أو WAV أو M4A' }, 400);
+      }
+      const mono = new Float32Array(audio.length);
+      for (let c = 0; c < audio.numberOfChannels; c++) {
+        audio.getChannelData(c).forEach((s, i) => mono[i] += s / audio.numberOfChannels);
+      }
+      const single = url === '/api/transcribe-segment';
+      const from = single ? Number(form.get('start')) : 0;
+      const to = single ? Math.min(audio.duration, Number(form.get('end'))) : audio.duration;
+      const segments = [], texts = [];
+      for (let start = from; start < to; start += 600) {
+        const end = Math.min(to, start + 600);
+        const body = new FormData();
+        body.append('file', wav(mono.subarray(Math.floor(start * 16000), Math.floor(end * 16000))), 'chunk.wav');
+        body.append('model', 'whisper-large-v3');
+        body.append('response_format', 'verbose_json');
+        body.append('temperature', '0');
+        body.append('prompt', 'تفريغ حرفي كامل لمحاضرة باللهجة المصرية أو الفصحى مع الإنجليزية. اكتب المصطلحات الإنجليزية بحروفها اللاتينية. ' + (form.get('custom_terms') || ''));
+        if (['ar', 'en'].includes(form.get('language'))) body.append('language', form.get('language'));
+        const res = await realFetch('https://api.groq.com/openai/v1/audio/transcriptions',
+          { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body });
+        const data = await res.json();
+        if (!res.ok) {
+          if (res.status === 401) sessionStorage.removeItem('groqKey');
+          return reply({ error: data.error?.message || 'فشل التفريغ' }, res.status);
+        }
+        sessionStorage.setItem('groqKey', key);
+        texts.push(data.text);
+        (data.segments || []).forEach(s => segments.push({
+          id: 'seg-' + (segments.length + 1), start: s.start + start, end: s.end + start,
+          text: s.text.trim(), lowConfidence: s.avg_logprob < -0.7
+        }));
+      }
+      return reply(single ? { text: texts.join(' ').trim() } : { segments, duration: audio.duration });
+    } catch (error) {
+      return reply({ error: error.message }, 500);
+    }
+  };
+}
+</script>
 </head>
 <body class="min-h-screen selection:bg-zinc-900 selection:text-white">
 
