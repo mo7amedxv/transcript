@@ -107,7 +107,7 @@ def transcribe_media(
 
         duration = get_audio_duration(audio_path)
         chunk_length = 600  # 10 دقائق لكل مقطع
-        total_chunks = max(1, math.ceil(duration / chunk_length))
+        total_chunks = max(1, math.ceil((duration - 0.5) / chunk_length))
         prompt_text = build_prompt(custom_terms)
 
         lang_param = None
