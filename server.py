@@ -2,19 +2,13 @@ import os
 import math
 import uuid
 import subprocess
+import glob
+import shutil
 from fastapi import FastAPI, UploadFile, File, Form
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from groq import Groq
 
 app = FastAPI(title="Verbatim AI Transcriber Backend")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # اقرأ المفتاح من متغير البيئة فقط؛ لا تضع مفاتيح حقيقية داخل الملفات.
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
@@ -74,7 +68,7 @@ def clean_verbatim_text(text: str) -> str:
 
 
 @app.post("/api/transcribe")
-async def transcribe_media(
+def transcribe_media(
     file: UploadFile = File(...),
     language: str = Form("ar-en"),
     level: str = Form("verbatim"),
@@ -87,13 +81,13 @@ async def transcribe_media(
         )
 
     job_id = uuid.uuid4().hex[:8]
-    safe_name = os.path.basename(file.filename or "lecture.mp4")
-    input_path = os.path.join(TEMP_DIR, f"{job_id}_{safe_name}")
+    extension = os.path.splitext(file.filename or "lecture.mp4")[1][:10]
+    input_path = os.path.join(TEMP_DIR, f"{job_id}_input{extension}")
     audio_path = os.path.join(TEMP_DIR, f"{job_id}_audio.mp3")
 
     try:
         with open(input_path, "wb") as f:
-            f.write(await file.read())
+            shutil.copyfileobj(file.file, f)
 
         subprocess.run(
             [
@@ -206,13 +200,12 @@ async def transcribe_media(
     except Exception as exc:
         return JSONResponse(status_code=500, content={"error": str(exc)})
     finally:
-        for p in (input_path, audio_path):
-            if os.path.exists(p):
-                os.remove(p)
+        for p in glob.glob(os.path.join(TEMP_DIR, f"{job_id}_*")):
+            os.remove(p)
 
 
 @app.post("/api/transcribe-segment")
-async def transcribe_single_segment(
+def transcribe_single_segment(
     file: UploadFile = File(...),
     start: float = Form(0.0),
     end: float = Form(30.0),
@@ -226,14 +219,14 @@ async def transcribe_single_segment(
         )
 
     job_id = uuid.uuid4().hex[:8]
-    safe_name = os.path.basename(file.filename or "lecture.mp4")
-    input_path = os.path.join(TEMP_DIR, f"{job_id}_{safe_name}")
+    extension = os.path.splitext(file.filename or "lecture.mp4")[1][:10]
+    input_path = os.path.join(TEMP_DIR, f"{job_id}_input{extension}")
     clip_path = os.path.join(TEMP_DIR, f"{job_id}_clip.mp3")
     seg_duration = max(1.0, float(end) - float(start))
 
     try:
         with open(input_path, "wb") as f:
-            f.write(await file.read())
+            shutil.copyfileobj(file.file, f)
 
         subprocess.run(
             [
@@ -276,6 +269,5 @@ async def transcribe_single_segment(
     except Exception as exc:
         return JSONResponse(status_code=500, content={"error": str(exc)})
     finally:
-        for p in (input_path, clip_path):
-            if os.path.exists(p):
-                os.remove(p)
+        for p in glob.glob(os.path.join(TEMP_DIR, f"{job_id}_*")):
+            os.remove(p)
