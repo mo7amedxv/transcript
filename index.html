@@ -143,39 +143,6 @@ if (location.hostname.endsWith('github.io')) {
   };
 }
 </script>
-<style>
-@media screen {
-:root{--ink:#17201f;--muted:#56625f;--line:#e3e8e6;--wash:#f3f6f5;--accent:#0b6b5d}
-html body{background:#fff;color:var(--ink)}
-html body *{box-shadow:none;letter-spacing:0}
-html body :is(button,select,input[type=text],video){border-radius:6px}
-html body .text-gray-400,html body .text-gray-500{color:var(--muted)}
-html body header{background:#fff;border-bottom:1px solid var(--line)}
-html body header h1{font-size:1.1rem;font-weight:700;margin:0}
-html body :is(header>div,main){max-width:46rem;margin-inline:auto;padding-inline:1.25rem}
-html body :is(main>section,#workspace-section>div){background:none;border:0;border-radius:0;padding-inline:0}
-html body #workspace-section{border-top:1px solid var(--line);padding-top:1.5rem;margin-top:2rem}
-html body #drop-zone{border:1px dashed #9aa8a4;border-radius:8px;background:var(--wash);padding:2rem 1rem}
-html body #drop-zone[class*=indigo]{border:2px solid var(--accent)}
-html body #drop-zone+div{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:none;border:0;padding:0}
-html body #drop-zone+div>:is(details,div:last-child){grid-column:1/-1}
-html body summary{cursor:pointer;color:var(--muted);padding-block:.4rem}
-html body #drop-zone+div button{width:100%;min-height:48px;background:var(--accent);border-color:var(--accent);color:#fff;font:700 1rem Cairo,sans-serif}
-html body :is(button,select,summary){min-height:36px}
-html body #progress-fill{background:var(--accent)}
-html body #media-scrubber{accent-color:var(--accent)}
-html body #workspace-section>div:last-child>div:first-child{display:flex;flex-wrap:wrap;gap:.5rem;border-bottom:1px solid var(--line);padding-block:.75rem}
-html body #confidence-toggle-btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-html body #printable-area>div{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:1.25rem .75rem}
-html body #printable-area>div.active-segment{background:var(--wash);border-inline-start:3px solid var(--accent)}
-html body #printable-area button{opacity:1}
-html body .transcript-paragraph{max-width:68ch;line-height:2.1;overflow-wrap:anywhere}
-html body .english-token{direction:ltr;unicode-bidi:isolate;color:inherit}
-html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-}
-@media screen and (max-width:540px){html body #drop-zone+div{grid-template-columns:1fr}html body .transcript-paragraph{font-size:1.125rem}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-</style>
 </head>
 <body class="min-h-screen selection:bg-zinc-900 selection:text-white">
 
@@ -186,7 +153,7 @@ html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30 no-print">
         <div class="max-w-4xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <h1 class="font-bold text-lg sm:text-xl text-gray-900 tracking-tight">مُفرِّغ المحاضرات</h1>
+                <span class="font-bold text-lg sm:text-xl text-gray-900 tracking-tight">مُفرِّغ المحاضرات</span>
                 <span class="hidden sm:inline-block text-sm text-gray-400">|</span>
                 <span class="hidden sm:inline-block text-sm text-gray-500 font-normal">تفريغ حرفي كامل</span>
             </div>
@@ -237,28 +204,31 @@ html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
             <!-- Compact 1-Row Settings -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 mt-5 items-end">
                 <div class="sm:col-span-3">
-                    <label for="lang-select" class="block text-xs font-medium text-gray-500 mb-1.5">لغة التفريغ</label>
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">لغة التفريغ</label>
                     <select id="lang-select" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900">
-                        <option value="ar-en" selected>عربي وإنجليزي</option>
-                        <option value="ar">عربي</option>
-                        <option value="en">إنجليزي</option>
-                        <option value="auto">تحديد تلقائي</option>
+                        <option value="ar-en" selected>Arabic + English</option>
+                        <option value="ar">Arabic</option>
+                        <option value="en">English</option>
+                        <option value="auto">Auto Detect</option>
                     </select>
                 </div>
 
                 <div class="sm:col-span-3">
-                    <label for="mode-select" class="block text-xs font-medium text-gray-500 mb-1.5">مستوى التفريغ</label>
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">مستوى التفريغ</label>
                     <select id="mode-select" onchange="changeMode(this.value)" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900">
                         <option value="verbatim" selected>Verbatim (حرفي كامل)</option>
                         <option value="clean">Clean Verbatim</option>
                     </select>
                 </div>
 
-                <details><summary>مصطلحات مخصصة (اختياري)</summary><input type="text" id="custom-terms-input" dir="ltr" aria-label="مصطلحات مخصصة" placeholder="Dopamine, Brain..." class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900"></details>
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">مصطلحات مخصصة</label>
+                    <input type="text" id="custom-terms-input" dir="ltr" value="Dopamine, Reward System" placeholder="Dopamine, Brain..." class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900">
+                </div>
 
                 <div class="sm:col-span-3">
                     <button onclick="startTranscription()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition cursor-pointer">
-                        <span class="mono-ltr">ابدأ التفريغ</span>
+                        <span class="mono-ltr">Start Transcription</span>
                     </button>
                 </div>
             </div>
@@ -324,14 +294,14 @@ html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
                         <!-- Copy Full Transcript -->
                         <button onclick="copyTranscript()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium transition cursor-pointer">
                             <i data-lucide="copy" class="w-3.5 h-3.5 text-gray-500"></i>
-                            <span class="mono-ltr">نسخ النص</span>
+                            <span class="mono-ltr">Copy Full Transcript</span>
                         </button>
 
                         <!-- Download Dropdown -->
                         <div class="relative" id="download-wrap">
                             <button onclick="toggleDownloadDropdown()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium transition cursor-pointer">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span class="mono-ltr">تنزيل</span>
+                                <span class="mono-ltr">Download</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                             </button>
 
