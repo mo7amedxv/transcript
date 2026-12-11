@@ -851,7 +851,7 @@ html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
                                 [${formatTime(seg.start)}]
                             </button>
 
-                            <button onclick="retranscribeSegment(${sIdx})" class="no-print inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-900 transition cursor-pointer">
+                            <button onclick="retranscribeSegment(${sIdx})" class="no-print opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-900 transition cursor-pointer">
                                 <i data-lucide="rotate-cw" class="w-3 h-3"></i>
                                 <span>إعادة تفريغ الجزء</span>
                             </button>
@@ -1139,55 +1139,5 @@ html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
                 .replace(/"/g, '&quot;');
         }
     </script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const $ = id => document.getElementById(id);
-  const label = (el, text) => el && el.setAttribute('aria-label', text);
-  label($('play-toggle-btn'), 'تشغيل أو إيقاف'); label($('media-scrubber'), 'موضع التشغيل');
-  label($('speed-select'), 'سرعة التشغيل'); label($('edit-input'), 'الكلمة');
-  label(document.querySelector('[onclick="requestPermanentDelete()"]'), 'حذف نهائي');
-  label(document.querySelector('[onclick="closeLibraryModal()"]'), 'إغلاق');
-  $('toast-container').setAttribute('aria-live', 'polite');
-  $('progress-stage').setAttribute('role', 'status');
-
-  const watch = (el, run) => { new MutationObserver(run).observe(el, { attributeFilter: ['class'], childList: true }); run(); };
-  const toggle = $('confidence-toggle-btn');
-  watch(toggle, () => toggle.setAttribute('aria-pressed', toggle.classList.contains('border-gray-900')));
-  const menu = $('download-dropdown'), opener = document.querySelector('[onclick="toggleDownloadDropdown()"]');
-  watch(menu, () => opener.setAttribute('aria-expanded', !menu.classList.contains('hidden')));
-
-  // One tab stop per paragraph; arrow keys move between words.
-  const area = $('printable-area');
-  watch(area, () => area.querySelectorAll('.transcript-paragraph').forEach(p =>
-    p.querySelectorAll('span[onclick]').forEach((w, i) => { w.tabIndex = i ? -1 : 0; w.setAttribute('role', 'button'); })));
-  area.addEventListener('keydown', e => {
-    const word = e.target.closest('span[onclick]');
-    if (!word) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); word.click(); return; }
-    const next = e.key === 'ArrowLeft' ? word.nextElementSibling : e.key === 'ArrowRight' ? word.previousElementSibling : null;
-    if (next) { e.preventDefault(); word.tabIndex = -1; next.tabIndex = 0; next.focus(); }
-  });
-
-  [['library-modal', closeLibraryModal], ['edit-modal', closeEditModal]].forEach(([id, close]) => {
-    const box = $(id); let opened = false, before;
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    label(box, id === 'edit-modal' ? 'تعديل الكلمة' : 'المحاضرات المحفوظة');
-    watch(box, () => {
-      const open = !box.classList.contains('hidden');
-      if (open === opened) return;
-      opened = open;
-      if (open) { before = document.activeElement; box.querySelector('input, button').focus(); }
-      else if (before && before.isConnected) before.focus();
-    });
-    box.addEventListener('keydown', e => {
-      if (e.key === 'Escape') return close();
-      if (e.key !== 'Tab') return;
-      const items = [...box.querySelectorAll('input, button')], first = items[0], last = items.at(-1);
-      if (document.activeElement === (e.shiftKey ? first : last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-    });
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.classList.add('hidden'); });
-});
-</script>
 </body>
 </html>
