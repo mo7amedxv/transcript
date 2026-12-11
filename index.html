@@ -143,6 +143,44 @@ if (location.hostname.endsWith('github.io')) {
   };
 }
 </script>
+<style>
+@media screen {
+:root{--ink:#17201f;--muted:#56625f;--line:#e3e8e6;--wash:#f3f6f5;--accent:#0b6b5d}
+html body{background:#fff;color:var(--ink)}
+html body *{box-shadow:none;letter-spacing:0}
+html body :is(button,select,input[type=text],video){border-radius:6px}
+html body .text-gray-400,html body .text-gray-500{color:var(--muted)}
+html body header{background:#fff;border-bottom:1px solid var(--line)}
+html body :is(header>div,main){max-width:46rem;margin-inline:auto;padding-inline:1.25rem}
+html body :is(main>section,#workspace-section>div){background:none;border:0;border-radius:0;padding-inline:0}
+html body #workspace-section{border-top:1px solid var(--line);padding-top:1.5rem;margin-top:2rem}
+html body #drop-zone{border:1px dashed #9aa8a4;border-radius:8px;background:var(--wash);padding:2rem 1rem}
+html body #drop-zone[class*=indigo]{border:2px solid var(--accent)}
+html body #drop-zone+div{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:none;border:0;padding:0}
+html body #drop-zone+div>div:nth-child(n+3){grid-column:1/-1}
+html body #drop-zone+div button{width:100%;min-height:48px;background:var(--accent);border-color:var(--accent);color:#fff;font:700 1rem Cairo,sans-serif}
+html body :is(button,select){min-height:36px}
+html body #progress-fill{background:var(--accent)}
+html body #media-scrubber{accent-color:var(--accent)}
+html body #workspace-section>div:last-child>div:first-child{display:flex;flex-wrap:wrap;gap:.5rem;border-bottom:1px solid var(--line);padding-block:.75rem}
+html body #printable-area>div{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:1.25rem .75rem}
+html body #printable-area>div.active-segment{background:var(--wash);border-inline-start:3px solid var(--accent)}
+html body #printable-area button{opacity:1}
+html body .transcript-paragraph{max-width:68ch;line-height:2.1;overflow-wrap:anywhere}
+html body .english-token{direction:ltr;unicode-bidi:isolate;color:inherit}
+html body :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+}
+@media screen and (max-width:540px){html body #drop-zone+div{grid-template-columns:1fr}html body .transcript-paragraph{font-size:1.125rem}}
+</style>
+<style>
+@media screen {
+html body #drop-zone+div>div{grid-column:auto;padding:0;min-width:0}
+html body #drop-zone+div>div:nth-child(n+3){grid-column:1/-1}
+html body :is(button,button span){font-family:Cairo,sans-serif}
+html body select{padding-inline:.75rem}
+html body #workspace-section>div:last-child>div:first-child{background:none}
+}
+</style>
 </head>
 <body class="min-h-screen selection:bg-zinc-900 selection:text-white">
 
